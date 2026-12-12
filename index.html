@@ -1,691 +1,89 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portfolio</title>
-
 <style>
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    background: #101010;
-    color: #ddd;
-    font-family: Arial, sans-serif;
-    min-height: 100dvh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.container {
-    width: min(1200px, 94vw, calc(72dvh * 16 / 9));
-    margin: 24px auto;
-}
-
-/* メインビューワー */
-
-.viewer {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    background: #181818;
-    position: relative;
-    overflow: hidden;
-}
-
-.viewer img,
-.viewer iframe {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    border: 0;
-}
-
-.viewer img {
-    cursor: zoom-in;
-}
-
-/* YouTube */
-
-.movie-button {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    background: #181818;
-}
-
-.movie-button img {
-    cursor: pointer;
-}
-
-.play-icon {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: #ff0033;
-    border-radius: 14px;
-    width: 76px;
-    height: 52px;
-    display: grid;
-    place-items: center;
-}
-
-.play-icon::after {
-    content: "";
-    border-left: 22px solid white;
-    border-top: 13px solid transparent;
-    border-bottom: 13px solid transparent;
-    margin-left: 5px;
-}
-
-/* ページ操作 */
-
-.controls {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin: 8px 0;
-}
-
-button {
-    background: none;
-    color: #ddd;
-    border: none;
-    cursor: pointer;
-    font: inherit;
-}
-
-button:hover {
-    color: white;
-}
-
-button:disabled {
-    opacity: .2;
-    cursor: default;
-}
-
-.arrow {
-    padding: 10px 22px;
-    font-size: 28px;
-}
-
-#pageNumber {
-    font-size: 13px;
-    letter-spacing: 2px;
-    font-variant-numeric: tabular-nums;
-}
-
-/* プログレスバー */
-
-.progress {
-    height: 2px;
-    background: #333;
-}
-
-#progressBar {
-    height: 100%;
-    background: #ccc;
-    transition: width .2s;
-}
-
-/* 下部メニュー */
-
-.menu {
-    display: flex;
-    justify-content: center;
-    gap: 24px;
-    margin-top: 12px;
-}
-
-.menu button {
-    font-size: 12px;
-    letter-spacing: 1px;
-    padding: 10px;
-    color: #999;
-}
-
-/* ページ一覧 */
-
-#pageGrid {
-    display: none;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 10px;
-    margin-top: 20px;
-}
-
-#pageGrid.open {
-    display: grid;
-}
-
-.thumbnail {
-    padding: 3px;
-    color: #aaa;
-    border: 1px solid transparent;
-}
-
-.thumbnail.selected {
-    border-color: white;
-}
-
-.thumbnail img {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: contain;
-    background: #222;
-}
-
-.thumbnail span {
-    display: block;
-    font-size: 11px;
-    margin-top: 4px;
-}
-
-/* 拡大表示 */
-
-#fullscreen {
-    position: fixed;
-    inset: 0;
-    background: #000;
-    z-index: 100;
-    display: none;
-    align-items: center;
-    justify-content: center;
-}
-
-#fullscreen.open {
-    display: flex;
-}
-
-#fullscreenImage {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
-
-#closeFullscreen {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    font-size: 28px;
-    background: #222a;
-    padding: 10px 18px;
-}
-
-.full-arrow {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    background: #222a;
-    padding: 16px;
-    font-size: 28px;
-}
-
-#fullPrev {
-    left: 8px;
-}
-
-#fullNext {
-    right: 8px;
-}
-
-/* スマートフォン */
-
-@media (max-width: 600px) {
-    .container {
-        width: 96vw;
-    }
-
-    #pageGrid {
-        grid-template-columns: repeat(4, 1fr);
-    }
-
-    .arrow {
-        padding: 10px 24px;
-    }
-}
-
+*{box-sizing:border-box} body{margin:0;background:#101010;color:#ddd;font:14px Arial,sans-serif;min-height:100vh;min-height:100dvh;display:grid;place-items:center} button,a{font:inherit;color:inherit} button{border:0;background:none;cursor:pointer} button:hover,a:hover{color:white} button:disabled{opacity:.22;cursor:default} button:focus-visible,a:focus-visible{outline:2px solid #aaa;outline-offset:4px} [hidden]{display:none!important}
+.shell{width:min(96vw,1380px);margin:24px auto;display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px 24px;align-items:start}.top{grid-column:1/-1;display:flex;justify-content:flex-end}.top button{font-size:12px;color:#aaa;padding:8px}.nav{display:flex;flex-direction:column;align-items:flex-start;gap:20px;padding-top:8px}.nav button{font-size:14px;color:#888;text-align:left;padding:4px 0;white-space:nowrap}.nav button.active{color:#fff}.nav .new{color:#ff7968;font-style:italic;font-weight:bold}.nav .model{margin-top:22px;font-size:13px}.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ff7968;margin-left:6px;vertical-align:middle}
+.content{min-width:0;width:min(100%,1200px,calc(72dvh * 16 / 9));justify-self:start}.viewer{aspect-ratio:16/9;background:#181818;position:relative;overflow:hidden;display:grid;place-items:center;touch-action:pan-y}.viewer img,.viewer iframe,.viewer model-viewer{width:100%;height:100%;display:block;border:0;object-fit:contain}.viewer>img{cursor:zoom-in}.viewer.fade{animation:fade .16s ease}@keyframes fade{from{opacity:.55}to{opacity:1}} .poster{position:absolute;inset:0;width:100%;height:100%;padding:0}.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:52px;background:#ff0033;border-radius:12px;display:grid;place-items:center}.play:after{content:'';border-left:22px solid white;border-top:13px solid transparent;border-bottom:13px solid transparent;margin-left:4px}.caption{position:absolute;bottom:0;left:0;right:0;padding:12px;background:linear-gradient(transparent,#000a);text-align:left}.empty{color:#888;padding:24px;text-align:center}.load-model{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#111d;border:1px solid #aaa;padding:12px 20px;white-space:nowrap}.controls{display:flex;align-items:center;justify-content:space-between;margin:8px 0}.arrow{font-size:28px;padding:8px 22px}.number{font-size:13px;letter-spacing:2px;font-variant-numeric:tabular-nums}.progress{height:2px;background:#333}.progress div{height:100%;background:#ccc;transition:width .2s}.menu{display:flex;justify-content:center;margin-top:12px}.menu button{font-size:12px;letter-spacing:1px;color:#999;padding:10px}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-top:16px}.thumb{min-width:0;padding:3px;border:1px solid transparent;color:#aaa}.thumb.selected{border-color:#ddd}.thumb img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#222}.thumb span{display:block;font-size:11px;margin-top:4px;overflow-wrap:anywhere}
+dialog{color:#ddd;background:#202020;border:1px solid #444;border-radius:8px;width:min(560px,92vw);max-height:85dvh;padding:24px;overflow:auto}dialog::backdrop{background:#000b}.modal-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #444;padding-bottom:12px;margin-bottom:18px}.modal-head h2{font-size:17px;font-weight:normal;margin:0}.modal-head button{font-size:24px}.modal-body{line-height:1.75}.modal-body img{display:block;width:100%;height:auto;margin:12px 0}.modal-body a{color:#ccc}.topic{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid #444}.topic small{color:#999}.topic h3{font-size:16px;margin:6px 0}.topic button{border-bottom:1px solid #888;padding:3px 0}.full{position:fixed;inset:0;background:#000;z-index:20;display:grid;place-items:center;touch-action:pan-y}.full img{width:100%;height:100%;object-fit:contain;cursor:zoom-out}.full button{position:absolute;background:#222b;font-size:26px;padding:12px 16px}.full-close{right:12px;top:12px}.full-prev{left:8px;top:50%;transform:translateY(-50%)}.full-next{right:8px;top:50%;transform:translateY(-50%)}
+@media(max-width:700px){.shell{grid-template-columns:1fr;width:96vw;gap:10px;margin:12px auto}.top{grid-column:1}.nav{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:0 4px}.nav .model{margin-top:0;margin-left:auto}.nav button{font-size:13px}.content{width:100%}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.arrow{padding:8px 22px}} @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-
 <body>
-
-<main class="container">
-
-    <div class="viewer" id="viewer"></div>
-
-    <div class="controls">
-        <button class="arrow" id="prev"
-            aria-label="前のページ">‹</button>
-
-        <span id="pageNumber">MOVIE</span>
-
-        <button class="arrow" id="next"
-            aria-label="次のページ">›</button>
-    </div>
-
-    <div class="progress">
-        <div id="progressBar"></div>
-    </div>
-
-    <div class="menu">
-        <button id="movieBtn">▷ MOVIE</button>
-        <button id="pagesBtn">▦ PAGES</button>
-    </div>
-
-    <div id="pageGrid"></div>
-
-</main>
-
-<div id="fullscreen">
-    <img id="fullscreenImage" alt="Portfolio">
-
-    <button id="closeFullscreen"
-        aria-label="閉じる">×</button>
-
-    <button class="full-arrow" id="fullPrev"
-        aria-label="前のページ">‹</button>
-
-    <button class="full-arrow" id="fullNext"
-        aria-label="次のページ">›</button>
-</div>
-
+<div class="shell">
+<header class="top"><button id="aboutBtn">About</button></header>
+<nav class="nav" aria-label="カテゴリー">
+<button class="new" id="newBtn">New!<span class="dot" id="newDot" hidden></span></button>
+<button data-tab="movie" class="active">Movie</button>
+<button data-tab="portfolio">Portfolio</button>
+<button data-tab="model" class="model">3DCG Model</button>
+</nav>
+<main class="content">
+<div class="viewer" id="viewer"></div>
+<div id="navigation"><div class="controls"><button class="arrow" id="prev" aria-label="前へ">‹</button><span class="number" id="number" aria-live="polite"></span><button class="arrow" id="next" aria-label="次へ">›</button></div><div class="progress"><div id="bar"></div></div><div class="menu"><button id="listBtn" aria-expanded="false">▦ VIDEOS</button></div><div class="grid" id="grid" hidden></div></div>
+</main></div>
+<dialog id="modal"><div class="modal-head"><h2 id="modalTitle"></h2><button id="modalClose" aria-label="閉じる">×</button></div><div class="modal-body" id="modalBody"></div></dialog>
+<div class="full" id="full" hidden><img id="fullImage" alt="ポートフォリオ拡大"><button class="full-close" id="fullClose" aria-label="閉じる">×</button><button class="full-prev" id="fullPrev" aria-label="前へ">‹</button><button class="full-next" id="fullNext" aria-label="次へ">›</button></div>
 <script>
-
-/* ==============================
-   設定：ここを変更してください
-============================== */
-
-const YOUTUBE_URL = "https://youtu.be/OjS8yCsku7c";
-
+// ===== 設定：普段はここだけ編集 =====
+const MOVIES = [
+  { title: 'same≒same', url: 'https://youtu.be/OjS8yCsku7c', thumbnail: '' },
+  // { title: 'Animation Aid 01', url: 'https://youtu.be/動画ID', thumbnail: '' },
+];
 const TOTAL_PAGES = 28;
-const IMAGE_FOLDER = "images";
-const IMAGE_EXTENSION = "jpg";
-
-// オリジナルの動画サムネイルを使用する場合
-// 例: "images/movie.jpg"
-// 空欄ならYouTubeのサムネイルを自動取得
-const CUSTOM_THUMBNAIL = "";
-
-
-/* ==============================
-   基本設定
-============================== */
-
-const viewer = document.getElementById("viewer");
-const pageNumber = document.getElementById("pageNumber");
-const progressBar = document.getElementById("progressBar");
-
-const pageGrid = document.getElementById("pageGrid");
-const fullscreen = document.getElementById("fullscreen");
-const fullscreenImage =
-    document.getElementById("fullscreenImage");
-
-let currentPage = 0;
-let gridCreated = false;
-
-const preloaded = new Map();
-
-
-/* ==============================
-   YouTube
-============================== */
-
-function getYouTubeId(url) {
-    try {
-        const u = new URL(url);
-
-        if (u.hostname === "youtu.be") {
-            return u.pathname.split("/")[1];
-        }
-
-        if (
-            u.hostname === "youtube.com" ||
-            u.hostname.endsWith(".youtube.com")
-        ) {
-            return u.searchParams.get("v") ||
-                u.pathname.match(
-                    /^\/(?:embed|shorts|live)\/([^/]+)/
-                )?.[1];
-        }
-    } catch {}
-
-    return null;
-}
-
-const extractedId = getYouTubeId(YOUTUBE_URL);
-
-const youtubeId =
-    /^[a-zA-Z0-9_-]{11}$/.test(extractedId || "")
-        ? extractedId
-        : null;
-
-function showMovie() {
-
-    if (!youtubeId) {
-        viewer.textContent = "YouTube URL is not set.";
-        return;
-    }
-
-    const button = document.createElement("button");
-    button.className = "movie-button";
-    button.setAttribute("aria-label", "動画を再生");
-
-    const img = document.createElement("img");
-
-    img.src = CUSTOM_THUMBNAIL ||
-        `https://i.ytimg.com/vi/${youtubeId}/maxresdefault.jpg`;
-
-    img.alt = "YouTube Demo Reel";
-
-    img.onerror = () => {
-        img.onerror = null;
-        img.src =
-            `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
-    };
-
-    const play = document.createElement("span");
-    play.className = "play-icon";
-
-    button.append(img, play);
-
-    button.addEventListener("click", () => {
-
-        const iframe = document.createElement("iframe");
-
-        iframe.src =
-            `https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0&playsinline=1`;
-
-        iframe.title = "Portfolio Movie";
-
-        iframe.allow =
-            "autoplay; encrypted-media; picture-in-picture; fullscreen";
-
-        iframe.allowFullscreen = true;
-
-        viewer.replaceChildren(iframe);
-    });
-
-    viewer.replaceChildren(button);
-}
-
-
-/* ==============================
-   画像パス
-============================== */
-
-function imagePath(page) {
-    const number = String(page).padStart(2, "0");
-
-    return `${IMAGE_FOLDER}/${number}.${IMAGE_EXTENSION}`;
-}
-
-
-/* ==============================
-   画像の先読み
-============================== */
-
-function preload(page) {
-
-    if (page < 1 || page > TOTAL_PAGES) return;
-    if (preloaded.has(page)) return;
-
-    const img = new Image();
-    img.src = imagePath(page);
-
-    preloaded.set(page, img);
-}
-
-
-/* ==============================
-   ページ表示
-============================== */
-
-function showPage(page) {
-
-    currentPage = Math.max(
-        0, Math.min(TOTAL_PAGES, page)
-    );
-
-    viewer.replaceChildren();
-
-    if (currentPage === 0) {
-
-        closeFull();
-        showMovie();
-        pageNumber.textContent = "MOVIE";
-
-        preload(1);
-
-    } else {
-
-        const img = document.createElement("img");
-
-        img.src = imagePath(currentPage);
-        img.alt = `Portfolio Page ${currentPage}`;
-        img.decoding = "async";
-
-        img.addEventListener("click", openFull);
-
-        viewer.appendChild(img);
-
-        pageNumber.textContent =
-            `${String(currentPage).padStart(2, "0")} / ${TOTAL_PAGES}`;
-
-        preload(currentPage + 1);
-        preload(currentPage - 1);
-
-        if (fullscreen.classList.contains("open")) {
-            fullscreenImage.src = imagePath(currentPage);
-        }
-    }
-
-    progressBar.style.width =
-        `${(currentPage + 1) / (TOTAL_PAGES + 1) * 100}%`;
-
-    document.getElementById("prev").disabled =
-        currentPage === 0;
-
-    document.getElementById("next").disabled =
-        currentPage === TOTAL_PAGES;
-
-    document.getElementById("fullPrev").disabled =
-        currentPage <= 1;
-
-    document.getElementById("fullNext").disabled =
-        currentPage >= TOTAL_PAGES;
-
-    document.querySelectorAll(".thumbnail").forEach(btn => {
-        btn.classList.toggle(
-            "selected",
-            Number(btn.dataset.page) === currentPage
-        );
-    });
-}
-
-function movePage(direction) {
-
-    let next = currentPage + direction;
-
-    if (fullscreen.classList.contains("open")) {
-        next = Math.max(1, next);
-    }
-
-    next = Math.max(0, Math.min(TOTAL_PAGES, next));
-
-    if (next !== currentPage) {
-        showPage(next);
-    }
-}
-
-document.getElementById("prev").onclick =
-    () => movePage(-1);
-
-document.getElementById("next").onclick =
-    () => movePage(1);
-
-document.getElementById("movieBtn").onclick =
-    () => showPage(0);
-
-
-/* ==============================
-   サムネイル一覧
-============================== */
-
-function createGrid() {
-
-    if (gridCreated) return;
-
-    for (let i = 1; i <= TOTAL_PAGES; i++) {
-
-        const button = document.createElement("button");
-
-        button.className = "thumbnail";
-        button.dataset.page = i;
-
-        const img = document.createElement("img");
-
-        img.src = imagePath(i);
-        img.loading = "lazy";
-        img.decoding = "async";
-        img.alt = `Page ${i}`;
-
-        const number = document.createElement("span");
-        number.textContent = String(i).padStart(2, "0");
-
-        button.append(img, number);
-
-        button.onclick = () => {
-            showPage(i);
-            pageGrid.classList.remove("open");
-        };
-
-        pageGrid.appendChild(button);
-    }
-
-    gridCreated = true;
-}
-
-document.getElementById("pagesBtn").onclick = () => {
-
-    createGrid();
-
-    pageGrid.classList.toggle("open");
-
-    document.querySelectorAll(".thumbnail").forEach(btn => {
-        btn.classList.toggle(
-            "selected",
-            Number(btn.dataset.page) === currentPage
-        );
-    });
+const IMAGE_FOLDER = 'images';
+const IMAGE_EXTENSION = 'jpg';
+const THUMB_FOLDER = ''; // 小さい一覧画像を作ったら 'thumbnails' に変更
+const MODELS = [
+  // { title: 'Character 01', thumbnail: 'thumbnails/model01.jpg', file: 'models/character01.glb' },
+];
+const TOPICS = [
+  // { id: '2026-12-12-01', date: '2026-12-12', title: '新しい作品を公開しました!', description: '担当範囲:キャラクターモデリング、一部アニメーション', image: '', tab: 'movie', index: 0 },
+];
+const ABOUT = {
+  name: 'Mirano Tanaka',
+  role: '3DCG / Illustration / Animation',
+  profile: '武蔵野美術大学 映像学科。キャラクター制作を中心に、イラストレーション、3DCG、アニメーションを制作しています。',
+  software: 'Maya / Blender / CLIP STUDIO /ZBrush / Substance Painter / Unreal Engine / After Effects',
+  email: '118150tanaka@gmail.com', sns: '@tanaka_11201'
 };
-
-
-/* ==============================
-   拡大表示
-============================== */
-
-function openFull() {
-
-    if (currentPage === 0) return;
-
-    fullscreenImage.src = imagePath(currentPage);
-
-    fullscreen.classList.add("open");
-
-    document.body.style.overflow = "hidden";
-}
-
-function closeFull() {
-    fullscreen.classList.remove("open");
-    document.body.style.overflow = "";
-}
-
-document.getElementById("closeFullscreen").onclick =
-    closeFull;
-
-document.getElementById("fullPrev").onclick =
-    () => movePage(-1);
-
-document.getElementById("fullNext").onclick =
-    () => movePage(1);
-
-fullscreenImage.onclick = closeFull;
-
-
-/* ==============================
-   キーボード操作
-============================== */
-
-window.addEventListener("keydown", e => {
-
-    if (e.key === "ArrowRight") {
-        e.preventDefault();
-        movePage(1);
-    }
-
-    if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        movePage(-1);
-    }
-
-    if (e.key === "Escape") {
-        closeFull();
-        pageGrid.classList.remove("open");
-    }
-});
-
-
-/* ==============================
-   スワイプ操作
-============================== */
-
-function enableSwipe(element) {
-
-    let startX = 0;
-    let startY = 0;
-
-    element.addEventListener("touchstart", e => {
-        startX = e.changedTouches[0].clientX;
-        startY = e.changedTouches[0].clientY;
-    }, { passive: true });
-
-    element.addEventListener("touchend", e => {
-
-        const dx =
-            e.changedTouches[0].clientX - startX;
-
-        const dy =
-            e.changedTouches[0].clientY - startY;
-
-        if (
-            Math.abs(dx) > 60 &&
-            Math.abs(dx) > Math.abs(dy) * 1.5
-        ) {
-            movePage(dx < 0 ? 1 : -1);
-        }
-
-    }, { passive: true });
-}
-
-enableSwipe(viewer);
-enableSwipe(fullscreen);
-
-
-/* ==============================
-   初回表示
-============================== */
-
-showPage(0);
-
+// ===== 以下は表示処理 =====
+const $ = id => document.getElementById(id);
+const viewer=$('viewer'), grid=$('grid'), modal=$('modal'), full=$('full');
+let tab='movie'; const position={movie:0,portfolio:0,model:0};
+const count=()=>tab==='movie'?MOVIES.length:tab==='portfolio'?TOTAL_PAGES:MODELS.length;
+const pad=n=>String(n).padStart(2,'0');
+const path=(i,thumb=false)=>`${thumb&&THUMB_FOLDER?THUMB_FOLDER:IMAGE_FOLDER}/${pad(i+1)}.${IMAGE_EXTENSION}`;
+function ytId(url){try{const u=new URL(url);let id=null;if(u.hostname==='youtu.be')id=u.pathname.split('/')[1];else if(['youtube.com','www.youtube.com','m.youtube.com','youtube-nocookie.com','www.youtube-nocookie.com'].includes(u.hostname))id=u.searchParams.get('v')||u.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1];return /^[\w-]{11}$/.test(id||'')?id:null}catch{return null}}
+function movieThumb(m){return m.thumbnail||(ytId(m.url)?`https://i.ytimg.com/vi/${ytId(m.url)}/hqdefault.jpg`:'')}
+function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+function image(src,alt,lazy=false){const e=el('img');e.alt=alt;e.decoding='async';if(lazy)e.loading='lazy';if(src)e.src=src;return e}
+function empty(text){viewer.append(el('div',text,'empty'))}
+let preload=[];
+function preloadNearby(){preload=[];if(tab!=='portfolio')return;for(const i of [position.portfolio-1,position.portfolio+1])if(i>=0&&i<TOTAL_PAGES){const img=new Image();img.src=path(i);preload.push(img)}}
+function renderMovie(i){const m=MOVIES[i];if(!m){empty('Coming soon');return}const id=ytId(m.url);if(!id){empty('YouTube URLを設定してください');return}const b=el('button',undefined,'poster');b.setAttribute('aria-label',`${m.title} を再生`);const img=image(movieThumb(m),m.title);b.append(img,el('span',undefined,'play'));if(m.title)b.append(el('span',m.title,'caption'));b.onclick=()=>{const f=el('iframe');f.src=`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`;f.title=m.title;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;viewer.replaceChildren(f)};viewer.append(b)}
+let modelImport;
+function renderModel(i){const m=MODELS[i];if(!m){empty('3DCG Models — Coming soon');return}if(m.thumbnail)viewer.append(image(m.thumbnail,m.title));const b=el('button','Load 3D Model','load-model');viewer.append(b);b.onclick=async()=>{b.disabled=true;b.textContent='Loading…';try{modelImport ||= import('https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js').catch(e=>{modelImport=null;throw e});await modelImport;await customElements.whenDefined('model-viewer');if(tab!=='model'||position.model!==i||!b.isConnected)return;const v=el('model-viewer');v.setAttribute('src',m.file);v.setAttribute('alt',m.title);v.setAttribute('camera-controls','');v.setAttribute('touch-action','pan-y');v.setAttribute('shadow-intensity','0.5');v.addEventListener('error',()=>{if(v.isConnected){viewer.replaceChildren();renderModel(i);viewer.append(el('div','モデルを読み込めませんでした','caption'))}},{once:true});viewer.replaceChildren(v)}catch{if(b.isConnected){b.disabled=false;b.textContent='Retry 3D Model'}}}}
+function render(){viewer.replaceChildren();viewer.classList.remove('fade');void viewer.offsetWidth;viewer.classList.add('fade');const i=position[tab],n=count();if(tab==='movie')renderMovie(i);else if(tab==='portfolio'){const img=image(path(i),`Portfolio ${i+1}`);img.onclick=openFull;img.onerror=()=>{if(img.isConnected){viewer.replaceChildren();empty(`画像が見つかりません: ${path(i)}`)}};viewer.append(img);preloadNearby()}else renderModel(i);$('navigation').hidden=n===0;$('number').textContent=`${pad(i+1)} / ${pad(n)}`;$('bar').style.width=n?`${(i+1)/n*100}%`:'0%';$('prev').disabled=i===0;$('next').disabled=i>=n-1;$('listBtn').textContent='▦ '+({movie:'VIDEOS',portfolio:'PAGES',model:'MODELS'}[tab]);document.querySelectorAll('[data-tab]').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'true':'false')});if(!full.hidden&&tab==='portfolio'){ $('fullImage').src=path(i);$('fullPrev').disabled=i===0;$('fullNext').disabled=i===n-1}if(!grid.hidden)renderGrid()}
+function closeGrid(){grid.hidden=true;grid.replaceChildren();$('listBtn').setAttribute('aria-expanded','false')}
+function switchTab(t,index){if(!['movie','portfolio','model'].includes(t))return;closeFull();closeGrid();tab=t;if(Number.isInteger(index))position[t]=Math.max(0,Math.min(count()-1,index));render()}
+function move(d){const i=position[tab]+d;if(i<0||i>=count())return;position[tab]=i;render()}
+function renderGrid(){grid.replaceChildren();for(let i=0;i<count();i++){const b=el('button',undefined,'thumb');b.classList.toggle('selected',i===position[tab]);let src=tab==='portfolio'?path(i,true):tab==='movie'?movieThumb(MOVIES[i]):MODELS[i].thumbnail;let title=tab==='portfolio'?pad(i+1):tab==='movie'?MOVIES[i].title:MODELS[i].title;if(src)b.append(image(src,title,true));b.append(el('span',title));b.onclick=()=>{position[tab]=i;closeGrid();render()};grid.append(b)}}
+$('listBtn').onclick=()=>{if(!grid.hidden){closeGrid();return}grid.hidden=false;$('listBtn').setAttribute('aria-expanded','true');renderGrid()};$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+function openFull(){if(tab!=='portfolio')return;full.hidden=false;document.body.style.overflow='hidden';$('fullImage').src=path(position.portfolio);$('fullPrev').disabled=position.portfolio===0;$('fullNext').disabled=position.portfolio===TOTAL_PAGES-1;$('fullClose').focus()}
+function closeFull(){full.hidden=true;document.body.style.overflow=''}
+$('fullClose').onclick=closeFull;$('fullImage').onclick=closeFull;$('fullPrev').onclick=()=>move(-1);$('fullNext').onclick=()=>move(1);
+function swipe(target){let x,y;target.addEventListener('touchstart',e=>{if(e.touches.length!==1){x=null;return}x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});target.addEventListener('touchend',e=>{if(x==null||tab==='model'||modal.open)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;x=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)move(dx<0?1:-1)},{passive:true})}swipe(viewer);swipe(full);
+window.addEventListener('keydown',e=>{if(modal.open)return;if(e.key==='Escape'){closeFull();closeGrid();return}if(e.target.closest?.('model-viewer')||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(e.key==='ArrowRight'?1:-1)}});
+function showModal(title){$('modalTitle').textContent=title;$('modalTitle').style.color=title==='New!'?'#ff7968':'';$('modalBody').replaceChildren();if(!modal.open)modal.showModal();return $('modalBody')}
+$('modalClose').onclick=()=>modal.close();modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
+$('aboutBtn').onclick=()=>{const b=showModal('About');b.append(el('h3',ABOUT.name),el('p',ABOUT.role),el('p',ABOUT.profile),el('p',ABOUT.software));if(ABOUT.email){const a=el('a','Contact');a.href='mailto:'+ABOUT.email;b.append(a,el('br'))}if(ABOUT.sns&&/^https?:\/\//.test(ABOUT.sns)){const a=el('a','SNS');a.href=ABOUT.sns;a.target='_blank';a.rel='noopener noreferrer';b.append(a)}};
+const topics=[...TOPICS].sort((a,b)=>b.date.localeCompare(a.date));const latest=topics[0]?.id;function seen(){try{return localStorage.getItem('portfolio-latest-seen')}catch{return null}}$('newDot').hidden=!latest||seen()===latest;
+$('newBtn').onclick=()=>{const b=showModal('New!');if(!topics.length)b.append(el('p','新しい制作物はこちらに掲載予定です。'));for(const t of topics){const article=el('article',undefined,'topic');article.append(el('small',t.date),el('h3',t.title));if(t.image)article.append(image(t.image,t.title,true));article.append(el('p',t.description));if(t.tab){const link=el('button','View work ↗');link.onclick=()=>{modal.close();switchTab(t.tab,t.index)};article.append(link)}b.append(article)}if(latest)try{localStorage.setItem('portfolio-latest-seen',latest)}catch{}$('newDot').hidden=true};
+render();
 </script>
-
 </body>
 </html>

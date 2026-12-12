@@ -1,0 +1,691 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #101010;
+    color: #ddd;
+    font-family: Arial, sans-serif;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.container {
+    width: min(1200px, 94vw, calc(72dvh * 16 / 9));
+    margin: 24px auto;
+}
+
+/* メインビューワー */
+
+.viewer {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #181818;
+    position: relative;
+    overflow: hidden;
+}
+
+.viewer img,
+.viewer iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border: 0;
+}
+
+.viewer img {
+    cursor: zoom-in;
+}
+
+/* YouTube */
+
+.movie-button {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    background: #181818;
+}
+
+.movie-button img {
+    cursor: pointer;
+}
+
+.play-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #ff0033;
+    border-radius: 14px;
+    width: 76px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+}
+
+.play-icon::after {
+    content: "";
+    border-left: 22px solid white;
+    border-top: 13px solid transparent;
+    border-bottom: 13px solid transparent;
+    margin-left: 5px;
+}
+
+/* ページ操作 */
+
+.controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 8px 0;
+}
+
+button {
+    background: none;
+    color: #ddd;
+    border: none;
+    cursor: pointer;
+    font: inherit;
+}
+
+button:hover {
+    color: white;
+}
+
+button:disabled {
+    opacity: .2;
+    cursor: default;
+}
+
+.arrow {
+    padding: 10px 22px;
+    font-size: 28px;
+}
+
+#pageNumber {
+    font-size: 13px;
+    letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* プログレスバー */
+
+.progress {
+    height: 2px;
+    background: #333;
+}
+
+#progressBar {
+    height: 100%;
+    background: #ccc;
+    transition: width .2s;
+}
+
+/* 下部メニュー */
+
+.menu {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 12px;
+}
+
+.menu button {
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 10px;
+    color: #999;
+}
+
+/* ページ一覧 */
+
+#pageGrid {
+    display: none;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 10px;
+    margin-top: 20px;
+}
+
+#pageGrid.open {
+    display: grid;
+}
+
+.thumbnail {
+    padding: 3px;
+    color: #aaa;
+    border: 1px solid transparent;
+}
+
+.thumbnail.selected {
+    border-color: white;
+}
+
+.thumbnail img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+    background: #222;
+}
+
+.thumbnail span {
+    display: block;
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+/* 拡大表示 */
+
+#fullscreen {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+#fullscreen.open {
+    display: flex;
+}
+
+#fullscreenImage {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+#closeFullscreen {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    font-size: 28px;
+    background: #222a;
+    padding: 10px 18px;
+}
+
+.full-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: #222a;
+    padding: 16px;
+    font-size: 28px;
+}
+
+#fullPrev {
+    left: 8px;
+}
+
+#fullNext {
+    right: 8px;
+}
+
+/* スマートフォン */
+
+@media (max-width: 600px) {
+    .container {
+        width: 96vw;
+    }
+
+    #pageGrid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .arrow {
+        padding: 10px 24px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<main class="container">
+
+    <div class="viewer" id="viewer"></div>
+
+    <div class="controls">
+        <button class="arrow" id="prev"
+            aria-label="前のページ">‹</button>
+
+        <span id="pageNumber">MOVIE</span>
+
+        <button class="arrow" id="next"
+            aria-label="次のページ">›</button>
+    </div>
+
+    <div class="progress">
+        <div id="progressBar"></div>
+    </div>
+
+    <div class="menu">
+        <button id="movieBtn">▷ MOVIE</button>
+        <button id="pagesBtn">▦ PAGES</button>
+    </div>
+
+    <div id="pageGrid"></div>
+
+</main>
+
+<div id="fullscreen">
+    <img id="fullscreenImage" alt="Portfolio">
+
+    <button id="closeFullscreen"
+        aria-label="閉じる">×</button>
+
+    <button class="full-arrow" id="fullPrev"
+        aria-label="前のページ">‹</button>
+
+    <button class="full-arrow" id="fullNext"
+        aria-label="次のページ">›</button>
+</div>
+
+<script>
+
+/* ==============================
+   設定：ここを変更してください
+============================== */
+
+const YOUTUBE_URL = "https://youtu.be/OjS8yCsku7c";
+
+const TOTAL_PAGES = 28;
+const IMAGE_FOLDER = "images";
+const IMAGE_EXTENSION = "jpg";
+
+// オリジナルの動画サムネイルを使用する場合
+// 例: "images/movie.jpg"
+// 空欄ならYouTubeのサムネイルを自動取得
+const CUSTOM_THUMBNAIL = "";
+
+
+/* ==============================
+   基本設定
+============================== */
+
+const viewer = document.getElementById("viewer");
+const pageNumber = document.getElementById("pageNumber");
+const progressBar = document.getElementById("progressBar");
+
+const pageGrid = document.getElementById("pageGrid");
+const fullscreen = document.getElementById("fullscreen");
+const fullscreenImage =
+    document.getElementById("fullscreenImage");
+
+let currentPage = 0;
+let gridCreated = false;
+
+const preloaded = new Map();
+
+
+/* ==============================
+   YouTube
+============================== */
+
+function getYouTubeId(url) {
+    try {
+        const u = new URL(url);
+
+        if (u.hostname === "youtu.be") {
+            return u.pathname.split("/")[1];
+        }
+
+        if (
+            u.hostname === "youtube.com" ||
+            u.hostname.endsWith(".youtube.com")
+        ) {
+            return u.searchParams.get("v") ||
+                u.pathname.match(
+                    /^\/(?:embed|shorts|live)\/([^/]+)/
+                )?.[1];
+        }
+    } catch {}
+
+    return null;
+}
+
+const extractedId = getYouTubeId(YOUTUBE_URL);
+
+const youtubeId =
+    /^[a-zA-Z0-9_-]{11}$/.test(extractedId || "")
+        ? extractedId
+        : null;
+
+function showMovie() {
+
+    if (!youtubeId) {
+        viewer.textContent = "YouTube URL is not set.";
+        return;
+    }
+
+    const button = document.createElement("button");
+    button.className = "movie-button";
+    button.setAttribute("aria-label", "動画を再生");
+
+    const img = document.createElement("img");
+
+    img.src = CUSTOM_THUMBNAIL ||
+        `https://i.ytimg.com/vi/${youtubeId}/maxresdefault.jpg`;
+
+    img.alt = "YouTube Demo Reel";
+
+    img.onerror = () => {
+        img.onerror = null;
+        img.src =
+            `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
+    };
+
+    const play = document.createElement("span");
+    play.className = "play-icon";
+
+    button.append(img, play);
+
+    button.addEventListener("click", () => {
+
+        const iframe = document.createElement("iframe");
+
+        iframe.src =
+            `https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0&playsinline=1`;
+
+        iframe.title = "Portfolio Movie";
+
+        iframe.allow =
+            "autoplay; encrypted-media; picture-in-picture; fullscreen";
+
+        iframe.allowFullscreen = true;
+
+        viewer.replaceChildren(iframe);
+    });
+
+    viewer.replaceChildren(button);
+}
+
+
+/* ==============================
+   画像パス
+============================== */
+
+function imagePath(page) {
+    const number = String(page).padStart(2, "0");
+
+    return `${IMAGE_FOLDER}/${number}.${IMAGE_EXTENSION}`;
+}
+
+
+/* ==============================
+   画像の先読み
+============================== */
+
+function preload(page) {
+
+    if (page < 1 || page > TOTAL_PAGES) return;
+    if (preloaded.has(page)) return;
+
+    const img = new Image();
+    img.src = imagePath(page);
+
+    preloaded.set(page, img);
+}
+
+
+/* ==============================
+   ページ表示
+============================== */
+
+function showPage(page) {
+
+    currentPage = Math.max(
+        0, Math.min(TOTAL_PAGES, page)
+    );
+
+    viewer.replaceChildren();
+
+    if (currentPage === 0) {
+
+        closeFull();
+        showMovie();
+        pageNumber.textContent = "MOVIE";
+
+        preload(1);
+
+    } else {
+
+        const img = document.createElement("img");
+
+        img.src = imagePath(currentPage);
+        img.alt = `Portfolio Page ${currentPage}`;
+        img.decoding = "async";
+
+        img.addEventListener("click", openFull);
+
+        viewer.appendChild(img);
+
+        pageNumber.textContent =
+            `${String(currentPage).padStart(2, "0")} / ${TOTAL_PAGES}`;
+
+        preload(currentPage + 1);
+        preload(currentPage - 1);
+
+        if (fullscreen.classList.contains("open")) {
+            fullscreenImage.src = imagePath(currentPage);
+        }
+    }
+
+    progressBar.style.width =
+        `${(currentPage + 1) / (TOTAL_PAGES + 1) * 100}%`;
+
+    document.getElementById("prev").disabled =
+        currentPage === 0;
+
+    document.getElementById("next").disabled =
+        currentPage === TOTAL_PAGES;
+
+    document.getElementById("fullPrev").disabled =
+        currentPage <= 1;
+
+    document.getElementById("fullNext").disabled =
+        currentPage >= TOTAL_PAGES;
+
+    document.querySelectorAll(".thumbnail").forEach(btn => {
+        btn.classList.toggle(
+            "selected",
+            Number(btn.dataset.page) === currentPage
+        );
+    });
+}
+
+function movePage(direction) {
+
+    let next = currentPage + direction;
+
+    if (fullscreen.classList.contains("open")) {
+        next = Math.max(1, next);
+    }
+
+    next = Math.max(0, Math.min(TOTAL_PAGES, next));
+
+    if (next !== currentPage) {
+        showPage(next);
+    }
+}
+
+document.getElementById("prev").onclick =
+    () => movePage(-1);
+
+document.getElementById("next").onclick =
+    () => movePage(1);
+
+document.getElementById("movieBtn").onclick =
+    () => showPage(0);
+
+
+/* ==============================
+   サムネイル一覧
+============================== */
+
+function createGrid() {
+
+    if (gridCreated) return;
+
+    for (let i = 1; i <= TOTAL_PAGES; i++) {
+
+        const button = document.createElement("button");
+
+        button.className = "thumbnail";
+        button.dataset.page = i;
+
+        const img = document.createElement("img");
+
+        img.src = imagePath(i);
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.alt = `Page ${i}`;
+
+        const number = document.createElement("span");
+        number.textContent = String(i).padStart(2, "0");
+
+        button.append(img, number);
+
+        button.onclick = () => {
+            showPage(i);
+            pageGrid.classList.remove("open");
+        };
+
+        pageGrid.appendChild(button);
+    }
+
+    gridCreated = true;
+}
+
+document.getElementById("pagesBtn").onclick = () => {
+
+    createGrid();
+
+    pageGrid.classList.toggle("open");
+
+    document.querySelectorAll(".thumbnail").forEach(btn => {
+        btn.classList.toggle(
+            "selected",
+            Number(btn.dataset.page) === currentPage
+        );
+    });
+};
+
+
+/* ==============================
+   拡大表示
+============================== */
+
+function openFull() {
+
+    if (currentPage === 0) return;
+
+    fullscreenImage.src = imagePath(currentPage);
+
+    fullscreen.classList.add("open");
+
+    document.body.style.overflow = "hidden";
+}
+
+function closeFull() {
+    fullscreen.classList.remove("open");
+    document.body.style.overflow = "";
+}
+
+document.getElementById("closeFullscreen").onclick =
+    closeFull;
+
+document.getElementById("fullPrev").onclick =
+    () => movePage(-1);
+
+document.getElementById("fullNext").onclick =
+    () => movePage(1);
+
+fullscreenImage.onclick = closeFull;
+
+
+/* ==============================
+   キーボード操作
+============================== */
+
+window.addEventListener("keydown", e => {
+
+    if (e.key === "ArrowRight") {
+        e.preventDefault();
+        movePage(1);
+    }
+
+    if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        movePage(-1);
+    }
+
+    if (e.key === "Escape") {
+        closeFull();
+        pageGrid.classList.remove("open");
+    }
+});
+
+
+/* ==============================
+   スワイプ操作
+============================== */
+
+function enableSwipe(element) {
+
+    let startX = 0;
+    let startY = 0;
+
+    element.addEventListener("touchstart", e => {
+        startX = e.changedTouches[0].clientX;
+        startY = e.changedTouches[0].clientY;
+    }, { passive: true });
+
+    element.addEventListener("touchend", e => {
+
+        const dx =
+            e.changedTouches[0].clientX - startX;
+
+        const dy =
+            e.changedTouches[0].clientY - startY;
+
+        if (
+            Math.abs(dx) > 60 &&
+            Math.abs(dx) > Math.abs(dy) * 1.5
+        ) {
+            movePage(dx < 0 ? 1 : -1);
+        }
+
+    }, { passive: true });
+}
+
+enableSwipe(viewer);
+enableSwipe(fullscreen);
+
+
+/* ==============================
+   初回表示
+============================== */
+
+showPage(0);
+
+</script>
+
+</body>
+</html>

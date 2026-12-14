@@ -72,6 +72,33 @@ dialog{color:#ddd;background:#202020;border:1px solid #444;border-radius:8px;wid
         justify-self: center;
     }
 }
+
+/* 中央配置：左右の余白を対称にする */
+@media (min-width: 701px) {
+    .shell { grid-template-columns: 120px minmax(0,1fr) 120px; }
+    .content { grid-column: 2; justify-self: center; }
+}
+.content { justify-self: center; }
+/* 拡大画面：画像を中央に置いたままズーム・移動 */
+.full { touch-action: none; overscroll-behavior: contain; }
+.full img {
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+    transform-origin: center center;
+    will-change: transform;
+}
+.full.dragging img { cursor: grabbing; }
+.full .zoom-tools {
+    position: absolute; z-index: 2; bottom: max(12px, env(safe-area-inset-bottom));
+    left: 50%; transform: translateX(-50%); display: flex; align-items: center;
+    gap: 4px; padding: 4px; background: #101010dd; border-radius: 6px;
+    touch-action: manipulation;
+}
+.full .zoom-tools button { position: static; font-size: 18px; padding: 8px 12px; background: none; }
+.zoom-value { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+
 </style>
 
 </head>
@@ -104,7 +131,7 @@ dialog{color:#ddd;background:#202020;border:1px solid #444;border-radius:8px;wid
 
 <dialog id="modal"><div class="modal-head"><h2 id="modalTitle"></h2><button id="modalClose" aria-label="閉じる">×</button></div><div class="modal-body" id="modalBody"></div></dialog>
 
-<div class="full" id="full" hidden><img id="fullImage" alt="ポートフォリオ拡大"><button class="full-close" id="fullClose" aria-label="閉じる">×</button><button class="full-prev" id="fullPrev" aria-label="前へ">‹</button><button class="full-next" id="fullNext" aria-label="次へ">›</button></div>
+<div class="full" id="full" hidden><img id="fullImage" alt="ポートフォリオ拡大" draggable="false"><button class="full-close" id="fullClose" aria-label="閉じる">×</button><button class="full-prev" id="fullPrev" aria-label="前へ">‹</button><button class="full-next" id="fullNext" aria-label="次へ">›</button><div class="zoom-tools" aria-label="拡大操作"><button id="zoomOut" aria-label="縮小">−</button><span class="zoom-value" id="zoomValue">100%</span><button id="zoomIn" aria-label="拡大">＋</button><button id="zoomReset" aria-label="全体表示に戻す">Fit</button></div></div>
 
 <script>
 
@@ -222,7 +249,7 @@ function render(){
 
 
 
-    viewer.replaceChildren();viewer.classList.remove('fade');void viewer.offsetWidth;viewer.classList.add('fade');const i=position[tab],n=count();if(tab==='movie')renderMovie(i);else if(tab==='portfolio'){const img=image(path(i),`Portfolio ${i+1}`);img.onclick=openFull;img.onerror=()=>{if(img.isConnected){viewer.replaceChildren();empty(`画像が見つかりません: ${path(i)}`)}};viewer.append(img);preloadNearby()}else renderModel(i);$('navigation').hidden=n===0;$('number').textContent=`${pad(i+1)} / ${pad(n)}`;$('bar').style.width=n?`${(i+1)/n*100}%`:'0%';$('prev').disabled=i===0;$('next').disabled=i>=n-1;$('listBtn').textContent='▦ '+({movie:'VIDEOS',portfolio:'PAGES',model:'MODELS'}[tab]);document.querySelectorAll('[data-tab]').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'true':'false')});if(!full.hidden&&tab==='portfolio'){ $('fullImage').src=path(i);$('fullPrev').disabled=i===0;$('fullNext').disabled=i===n-1}if(!grid.hidden)renderGrid()}
+    viewer.replaceChildren();viewer.classList.remove('fade');void viewer.offsetWidth;viewer.classList.add('fade');const i=position[tab],n=count();if(tab==='movie')renderMovie(i);else if(tab==='portfolio'){const img=image(path(i),`Portfolio ${i+1}`);img.onclick=openFull;img.onerror=()=>{if(img.isConnected){viewer.replaceChildren();empty(`画像が見つかりません: ${path(i)}`)}};viewer.append(img);preloadNearby()}else renderModel(i);$('navigation').hidden=n===0;$('number').textContent=`${pad(i+1)} / ${pad(n)}`;$('bar').style.width=n?`${(i+1)/n*100}%`:'0%';$('prev').disabled=i===0;$('next').disabled=i>=n-1;$('listBtn').textContent='▦ '+({movie:'VIDEOS',portfolio:'PAGES',model:'MODELS'}[tab]);document.querySelectorAll('[data-tab]').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'true':'false')});if(!full.hidden&&tab==='portfolio'){ setFullPage(i);$('fullPrev').disabled=i===0;$('fullNext').disabled=i===n-1}if(!grid.hidden)renderGrid()}
 
 function closeGrid(){grid.hidden=true;grid.replaceChildren();$('listBtn').setAttribute('aria-expanded','false')}
 
@@ -234,13 +261,115 @@ function renderGrid(){grid.replaceChildren();for(let i=0;i<count();i++){const b=
 
 $('listBtn').onclick=()=>{if(!grid.hidden){closeGrid();return}grid.hidden=false;$('listBtn').setAttribute('aria-expanded','true');renderGrid()};$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 
-function openFull(){if(tab!=='portfolio')return;full.hidden=false;document.body.style.overflow='hidden';$('fullImage').src=path(position.portfolio);$('fullPrev').disabled=position.portfolio===0;$('fullNext').disabled=position.portfolio===TOTAL_PAGES-1;$('fullClose').focus()}
+// ===== 全画面・ズーム操作 =====
+const fullImage = $('fullImage');
+let zoom = 1, panX = 0, panY = 0;
+let fullPage = -1;
+const pointers = new Map();
+let single = null, pinch = null, wasMulti = false;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function fittedSize() {
+    const w = full.clientWidth, h = full.clientHeight;
+    const iw = fullImage.naturalWidth, ih = fullImage.naturalHeight;
+    if (!iw || !ih) return {w,h};
+    const k = Math.min(w/iw, h/ih);
+    return {w:iw*k, h:ih*k};
+}
+function paintZoom() {
+    const base = fittedSize();
+    const mx = Math.max(0, (base.w*zoom-full.clientWidth)/2);
+    const my = Math.max(0, (base.h*zoom-full.clientHeight)/2);
+    panX = clamp(panX,-mx,mx); panY = clamp(panY,-my,my);
+    fullImage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    $('zoomValue').textContent = `${Math.round(zoom*100)}%`;
+    $('zoomOut').disabled = zoom <= 1;
+    $('zoomIn').disabled = zoom >= 5;
+}
+function centerPoint() {
+    const r = full.getBoundingClientRect();
+    return {x:r.left+r.width/2,y:r.top+r.height/2};
+}
+function zoomAt(value, x, y) {
+    const next = clamp(value,1,5), c = centerPoint(), k = next/zoom;
+    panX = x-c.x-(x-c.x-panX)*k;
+    panY = y-c.y-(y-c.y-panY)*k;
+    zoom = next; paintZoom();
+}
+function resetZoom() { zoom=1; panX=panY=0; paintZoom(); }
+function clearGesture() {
+    pointers.clear(); single=pinch=null; wasMulti=false;
+    full.classList.remove('dragging');
+}
+function setFullPage(i) {
+    if (fullPage===i) return;
+    fullPage=i; clearGesture(); resetZoom(); fullImage.src=path(i);
+}
+function openFull(){
+    if(tab!=='portfolio')return;
+    full.hidden=false; document.body.style.overflow='hidden';
+    fullPage=-1; setFullPage(position.portfolio);
+    $('fullPrev').disabled=position.portfolio===0;
+    $('fullNext').disabled=position.portfolio===TOTAL_PAGES-1;
+    $('fullClose').focus();
+}
+function closeFull(){full.hidden=true;document.body.style.overflow='';clearGesture();fullPage=-1;resetZoom()}
+$('fullClose').onclick=closeFull;
+$('fullPrev').onclick=()=>move(-1); $('fullNext').onclick=()=>move(1);
+$('zoomIn').onclick=()=>{const c=centerPoint();zoomAt(zoom*1.25,c.x,c.y)};
+$('zoomOut').onclick=()=>{const c=centerPoint();zoomAt(zoom/1.25,c.x,c.y)};
+$('zoomReset').onclick=resetZoom;
+fullImage.addEventListener('load',paintZoom);
+window.addEventListener('resize',()=>{if(!full.hidden)paintZoom()});
+full.addEventListener('wheel',e=>{
+    if(e.target.closest('button'))return;
+    e.preventDefault();
+    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?full.clientHeight:1);
+    zoomAt(zoom*Math.exp(-delta*.002),e.clientX,e.clientY);
+},{passive:false});
+full.addEventListener('dblclick',e=>{if(e.target.closest('button,.zoom-tools'))return;if(zoom>1)resetZoom();else zoomAt(2,e.clientX,e.clientY)});
+function pair(){const [a,b]=[...pointers.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}}
+full.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button,.zoom-tools')||e.button!==0)return;
+    if(e.pointerType!=='mouse')e.preventDefault();
+    full.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===1){single={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,type:e.pointerType};wasMulti=false}
+    else if(pointers.size===2){pinch=pair();wasMulti=true;single=null}
+    full.classList.add('dragging');
+});
+full.addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2 && pinch){
+        const p=pair(); zoomAt(zoom*p.d/pinch.d,pinch.x,pinch.y);
+        panX+=p.x-pinch.x;panY+=p.y-pinch.y;paintZoom();pinch=p;
+    }else if(pointers.size===1 && single){
+        if(zoom>1){panX+=e.clientX-single.lastX;panY+=e.clientY-single.lastY;paintZoom()}
+        single.lastX=e.clientX;single.lastY=e.clientY;
+    }
+});
+function endPointer(e){
+    if(!pointers.has(e.pointerId))return;
+    const start=single;
+    pointers.delete(e.pointerId);
+    if(pointers.size===1){const p=[...pointers.values()][0];single={x:p.x,y:p.y,lastX:p.x,lastY:p.y,type:e.pointerType};pinch=null}
+    else if(pointers.size===2){pinch=pair()}
+    else if(!pointers.size){
+        const pageSwipe=e.type==='pointerup'&&!wasMulti&&start&&start.type==='touch'&&zoom<=1;
+        clearGesture();
+        if(pageSwipe){const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)move(dx<0?1:-1)}
+    }
+}
+full.addEventListener('pointerup',endPointer);
+full.addEventListener('pointercancel',endPointer);
+full.addEventListener('lostpointercapture',endPointer);
+// Safariのトラックパッドのピンチ操作
+let gestureZoom=1;
+full.addEventListener('gesturestart',e=>{if(pointers.size)return;e.preventDefault();gestureZoom=zoom},{passive:false});
+full.addEventListener('gesturechange',e=>{if(pointers.size)return;e.preventDefault();const c=centerPoint();zoomAt(gestureZoom*e.scale,c.x,c.y)},{passive:false});
+full.addEventListener('gestureend',e=>{if(!pointers.size)e.preventDefault()},{passive:false});
 
-function closeFull(){full.hidden=true;document.body.style.overflow=''}
-
-$('fullClose').onclick=closeFull;$('fullImage').onclick=closeFull;$('fullPrev').onclick=()=>move(-1);$('fullNext').onclick=()=>move(1);
-
-function swipe(target){let x,y;target.addEventListener('touchstart',e=>{if(e.touches.length!==1){x=null;return}x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});target.addEventListener('touchend',e=>{if(x==null||tab==='model'||modal.open)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;x=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)move(dx<0?1:-1)},{passive:true})}swipe(viewer);swipe(full);
+function swipe(target){let x,y;target.addEventListener('touchstart',e=>{if(e.touches.length!==1){x=null;return}x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});target.addEventListener('touchend',e=>{if(x==null||tab==='model'||modal.open)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;x=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)move(dx<0?1:-1)},{passive:true})}swipe(viewer);
 
 window.addEventListener('keydown',e=>{if(modal.open)return;if(e.key==='Escape'){closeFull();closeGrid();return}if(e.target.closest?.('model-viewer')||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(e.key==='ArrowRight'?1:-1)}});
 
@@ -261,5 +390,3 @@ render();
 </body>
 
 </html>
-
-

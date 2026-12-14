@@ -10,6 +10,25 @@
 .content{min-width:0;width:min(100%,1200px,calc(72dvh * 16 / 9));justify-self:start}.viewer{aspect-ratio:16/9;background:#181818;position:relative;overflow:hidden;display:grid;place-items:center;touch-action:pan-y}.viewer img,.viewer iframe,.viewer model-viewer{width:100%;height:100%;display:block;border:0;object-fit:contain}.viewer>img{cursor:zoom-in}.viewer.fade{animation:fade .16s ease}@keyframes fade{from{opacity:.55}to{opacity:1}} .poster{position:absolute;inset:0;width:100%;height:100%;padding:0}.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:52px;background:#ff0033;border-radius:12px;display:grid;place-items:center}.play:after{content:'';border-left:22px solid white;border-top:13px solid transparent;border-bottom:13px solid transparent;margin-left:4px}.caption{position:absolute;bottom:0;left:0;right:0;padding:12px;background:linear-gradient(transparent,#000a);text-align:left}.empty{color:#888;padding:24px;text-align:center}.load-model{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#111d;border:1px solid #aaa;padding:12px 20px;white-space:nowrap}.controls{display:flex;align-items:center;justify-content:space-between;margin:8px 0}.arrow{font-size:28px;padding:8px 22px}.number{font-size:13px;letter-spacing:2px;font-variant-numeric:tabular-nums}.progress{height:2px;background:#333}.progress div{height:100%;background:#ccc;transition:width .2s}.menu{display:flex;justify-content:center;margin-top:12px}.menu button{font-size:12px;letter-spacing:1px;color:#999;padding:10px}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-top:16px}.thumb{min-width:0;padding:3px;border:1px solid transparent;color:#aaa}.thumb.selected{border-color:#ddd}.thumb img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#222}.thumb span{display:block;font-size:11px;margin-top:4px;overflow-wrap:anywhere}
 dialog{color:#ddd;background:#202020;border:1px solid #444;border-radius:8px;width:min(560px,92vw);max-height:85dvh;padding:24px;overflow:auto}dialog::backdrop{background:#000b}.modal-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #444;padding-bottom:12px;margin-bottom:18px}.modal-head h2{font-size:17px;font-weight:normal;margin:0}.modal-head button{font-size:24px}.modal-body{line-height:1.75}.modal-body img{display:block;width:100%;height:auto;margin:12px 0}.modal-body a{color:#ccc}.topic{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid #444}.topic small{color:#999}.topic h3{font-size:16px;margin:6px 0}.topic button{border-bottom:1px solid #888;padding:3px 0}.full{position:fixed;inset:0;background:#000;z-index:20;display:grid;place-items:center;touch-action:pan-y}.full img{width:100%;height:100%;object-fit:contain;cursor:zoom-out}.full button{position:absolute;background:#222b;font-size:26px;padding:12px 16px}.full-close{right:12px;top:12px}.full-prev{left:8px;top:50%;transform:translateY(-50%)}.full-next{right:8px;top:50%;transform:translateY(-50%)}
 @media(max-width:700px){.shell{grid-template-columns:1fr;width:96vw;gap:10px;margin:12px auto}.top{grid-column:1}.nav{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:0 4px}.nav .model{margin-top:0;margin-left:auto}.nav button{font-size:13px}.content{width:100%}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.arrow{padding:8px 22px}} @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* A4見開き用の表示設定 */
+
+.content.portfolio-mode {
+    width: min(100%, 1200px, calc(72dvh * 420 / 297));
+}
+
+.viewer.portfolio-mode {
+    aspect-ratio: 420 / 297;
+}
+
+.portfolio-mode .thumb img {
+    aspect-ratio: 420 / 297;
+}
+
+@media (max-width: 700px) {
+    .content.portfolio-mode {
+        width: 100%;
+    }
+}
 </style>
 </head>
 <body>
@@ -73,7 +92,19 @@ function preloadNearby(){preload=[];if(tab!=='portfolio')return;for(const i of [
 function renderMovie(i){const m=MOVIES[i];if(!m){empty('Coming soon');return}const id=ytId(m.url);if(!id){empty('YouTube URLを設定してください');return}const b=el('button',undefined,'poster');b.setAttribute('aria-label',`${m.title} を再生`);const img=image(movieThumb(m),m.title);b.append(img,el('span',undefined,'play'));if(m.title)b.append(el('span',m.title,'caption'));b.onclick=()=>{const f=el('iframe');f.src=`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`;f.title=m.title;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;viewer.replaceChildren(f)};viewer.append(b)}
 let modelImport;
 function renderModel(i){const m=MODELS[i];if(!m){empty('3DCG Models — Coming soon');return}if(m.thumbnail)viewer.append(image(m.thumbnail,m.title));const b=el('button','Load 3D Model','load-model');viewer.append(b);b.onclick=async()=>{b.disabled=true;b.textContent='Loading…';try{modelImport ||= import('https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js').catch(e=>{modelImport=null;throw e});await modelImport;await customElements.whenDefined('model-viewer');if(tab!=='model'||position.model!==i||!b.isConnected)return;const v=el('model-viewer');v.setAttribute('src',m.file);v.setAttribute('alt',m.title);v.setAttribute('camera-controls','');v.setAttribute('touch-action','pan-y');v.setAttribute('shadow-intensity','0.5');v.addEventListener('error',()=>{if(v.isConnected){viewer.replaceChildren();renderModel(i);viewer.append(el('div','モデルを読み込めませんでした','caption'))}},{once:true});viewer.replaceChildren(v)}catch{if(b.isConnected){b.disabled=false;b.textContent='Retry 3D Model'}}}}
-function render(){viewer.replaceChildren();viewer.classList.remove('fade');void viewer.offsetWidth;viewer.classList.add('fade');const i=position[tab],n=count();if(tab==='movie')renderMovie(i);else if(tab==='portfolio'){const img=image(path(i),`Portfolio ${i+1}`);img.onclick=openFull;img.onerror=()=>{if(img.isConnected){viewer.replaceChildren();empty(`画像が見つかりません: ${path(i)}`)}};viewer.append(img);preloadNearby()}else renderModel(i);$('navigation').hidden=n===0;$('number').textContent=`${pad(i+1)} / ${pad(n)}`;$('bar').style.width=n?`${(i+1)/n*100}%`:'0%';$('prev').disabled=i===0;$('next').disabled=i>=n-1;$('listBtn').textContent='▦ '+({movie:'VIDEOS',portfolio:'PAGES',model:'MODELS'}[tab]);document.querySelectorAll('[data-tab]').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'true':'false')});if(!full.hidden&&tab==='portfolio'){ $('fullImage').src=path(i);$('fullPrev').disabled=i===0;$('fullNext').disabled=i===n-1}if(!grid.hidden)renderGrid()}
+function render(){
+
+    const isPortfolio = tab === 'portfolio';
+
+    viewer.classList.toggle(
+        'portfolio-mode', isPortfolio
+    );
+
+    document.querySelector('.content').classList.toggle(
+        'portfolio-mode', isPortfolio
+    );
+
+    viewer.replaceChildren();viewer.classList.remove('fade');void viewer.offsetWidth;viewer.classList.add('fade');const i=position[tab],n=count();if(tab==='movie')renderMovie(i);else if(tab==='portfolio'){const img=image(path(i),`Portfolio ${i+1}`);img.onclick=openFull;img.onerror=()=>{if(img.isConnected){viewer.replaceChildren();empty(`画像が見つかりません: ${path(i)}`)}};viewer.append(img);preloadNearby()}else renderModel(i);$('navigation').hidden=n===0;$('number').textContent=`${pad(i+1)} / ${pad(n)}`;$('bar').style.width=n?`${(i+1)/n*100}%`:'0%';$('prev').disabled=i===0;$('next').disabled=i>=n-1;$('listBtn').textContent='▦ '+({movie:'VIDEOS',portfolio:'PAGES',model:'MODELS'}[tab]);document.querySelectorAll('[data-tab]').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'true':'false')});if(!full.hidden&&tab==='portfolio'){ $('fullImage').src=path(i);$('fullPrev').disabled=i===0;$('fullNext').disabled=i===n-1}if(!grid.hidden)renderGrid()}
 function closeGrid(){grid.hidden=true;grid.replaceChildren();$('listBtn').setAttribute('aria-expanded','false')}
 function switchTab(t,index){if(!['movie','portfolio','model'].includes(t))return;closeFull();closeGrid();tab=t;if(Number.isInteger(index))position[t]=Math.max(0,Math.min(count()-1,index));render()}
 function move(d){const i=position[tab]+d;if(i<0||i>=count())return;position[tab]=i;render()}
